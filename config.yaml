@@ -1,0 +1,241 @@
+# Volatility 75 / Boom 500 / Crash 500 Trading Bot Configuration
+
+# ==================== DERIV CREDENTIALS ====================
+# IMPORTANT: Add your Deriv details here
+# Get API Token from: Deriv.com → Account Settings → Security → API Tokens
+# Get Account ID from: Your MT5 account number
+
+deriv:
+  # Your Deriv API token (keep the quotes and the value inside)
+  # Example: api_token: "abc123def456xyz789..."
+  api_token: "0URbekd9LPHyoDk"
+  
+  # Your MT5 Account ID (the number of your trading account)
+  # Example: account_id: "12345678"
+  account_id: "6105728"
+
+# ==================== BOT SETTINGS ====================
+
+bot:
+  # Loop interval in seconds (check for new signals every N seconds)
+  loop_interval: 5
+  
+  # Number of bars to fetch for analysis
+  h1_bars: 300  # H1 candles for trend determination
+  m5_bars: 100  # M5 candles for entry signals
+
+trading:
+  # Assets to trade with ASSET-SPECIFIC SL/TP
+  assets:
+    "Volatility 75 Index":
+      h1_bars: 300
+      m5_bars: 100
+      stop_loss_points: 300      # ⭐ V75: 300 points = $3 risk on 0.01 lot
+      take_profit_points: 900    # ⭐ V75: 900 points = $9 reward (1:3 ratio)
+      description: "V75 is very volatile - needs wide SL/TP"
+    
+    "Boom 500 Index":
+      h1_bars: 300
+      m5_bars: 100
+      stop_loss_points: 15       # Boom: 15 points = $3 risk on 0.2 lot
+      take_profit_points: 45     # Boom: 45 points = $9 reward (1:3 ratio)
+    
+    "Crash 500 Index":
+      h1_bars: 300
+      m5_bars: 100
+      stop_loss_points: 15       # Crash: 15 points = $3 risk on 0.2 lot
+      take_profit_points: 45     # Crash: 45 points = $9 reward (1:3 ratio)
+  
+  # Timeout settings
+  timeout_minutes: 30     # Close trade after 30 minutes if still open
+  timeout_min_profit: 1.0 # Minimum profit to keep trade open on timeout
+
+risk_management:
+  # Per-trade risk
+  risk_per_trade_percent: 3.0  # 3% of account equity
+  
+  # Daily limits
+  daily_loss_limit: 10.0   # Stop trading if loss reaches -10% of daily start equity
+  daily_profit_limit: 20.0 # Close all trades if profit reaches +20% of daily start equity
+  
+  # Cooldown after losing trade
+  cooldown_minutes: 60  # 1-hour cooldown per asset after loss
+  
+  # Minimum account
+  minimum_account_equity: 100  # $100 minimum
+
+# ==================== INDICATOR SETTINGS ====================
+
+indicators:
+  
+  # Moving Average 1 - Support/Resistance
+  ma_200:
+    period: 200
+    method: exponential
+    apply_to: close
+  
+  # Moving Average 2 - Major Trend Determination
+  ma_48:
+    period: 48
+    method: simple
+    apply_to: close
+  
+  # Moving Average 3 - Retracement/Pullback Completion
+  ma_22:
+    period: 22
+    method: exponential
+    apply_to: hlcc  # (H+L+C+C)/4
+  
+  # Moving Average 4 - Trigger Points & Entry Signal
+  ma_10:
+    period: 10
+    method: exponential
+    apply_to: close
+  
+  # Moving Average 5 - Trigger Point
+  ma_55:
+    period: 55
+    method: exponential
+    apply_to: close
+  
+  # Moving Average 6 - Support/Resistance (Small Timeframes)
+  ma_19:
+    period: 19
+    method: simple
+    apply_to: low
+  
+  # RSI 6 - Main RSI for entry signals
+  rsi_6:
+    period: 6
+    apply_to: close
+    levels:
+      buy: 5
+      sell: 85
+      neutral: 50
+  
+  # RSI 1 - Exhaustion Points
+  rsi_1:
+    period: 1
+    apply_to: close
+  
+  # MA 5 on RSI 1 - Exhaustion Point Smoothing
+  rsi_1_ma5:
+    period: 5
+    method: exponential
+    apply_to: rsi_1
+    levels:
+      buy: 20
+      sell: 90
+  
+  # Stochastic Oscillator - Momentum Confirmation
+  stochastic:
+    k_period: 5
+    d_period: 3
+    slowing: 1
+    price_field: "low/high"
+    method: simple
+    levels:
+      buy_zone: 10
+      sell_zone: 90
+      reversal_zone_1: 50
+      reversal_zone_2: 70
+
+# ==================== ENTRY SIGNALS ====================
+
+entry_conditions:
+  
+  # Trend Filter (H1)
+  trend:
+    description: "MA 48 position determines bias"
+    sell_bias: "MA 48 above price"
+    buy_bias: "MA 48 below price"
+  
+  # SELL Signal (M5)
+  sell:
+    description: "All conditions must be true"
+    condition_1: "RSI 6 >= 85"
+    condition_2: "MA 5 on RSI 1 >= 90"
+    condition_3: "Stochastic >= 90"
+    timeframe: "M5"
+  
+  # BUY Signal (M5)
+  buy:
+    description: "All conditions must be true"
+    condition_1: "RSI 6 <= 5"
+    condition_2: "MA 5 on RSI 1 <= 20"
+    condition_3: "Stochastic <= 10"
+    timeframe: "M5"
+
+# ==================== LOT SIZING ====================
+
+lot_sizing:
+  
+  # Scaling basis: $100 equity = 1 tier
+  equity_tier_interval: 100
+  
+  # Minimum lot sizes per asset
+  minimum_lots:
+    "Volatility 75": 0.01    # $0.01 per point
+    "Boom 500": 0.2          # $0.20 per point
+    "Crash 500": 0.2         # $0.20 per point
+  
+  # Pip values (loss per 1 point per 1 minimum lot)
+  pip_values:
+    "Volatility 75": 0.01    # 0.01 lot = $0.01 per point move
+    "Boom 500": 0.20         # 0.2 lot = $0.20 per point move
+    "Crash 500": 0.20        # 0.2 lot = $0.20 per point move
+  
+  # Examples for $100 account (3% risk = $3 loss at 15 point SL):
+  examples:
+    volatility_75_100: "Lot: 0.2 ($3 loss at 15 points)"
+    boom_crash_100: "Lot: 0.2 ($3 loss at 15 points)"
+    volatility_75_200: "Lot: 0.4 ($6 loss at 15 points)"
+    boom_crash_200: "Lot: 0.4 ($6 loss at 15 points)"
+
+# ==================== DERIV CONNECTION ====================
+
+deriv:
+  # Connection settings
+  timeout: 30  # Connection timeout in seconds
+  
+  # Symbols to trade
+  symbols:
+    - "Volatility 75"
+    - "Boom 500"
+    - "Crash 500"
+  
+  # Trading hours (24/7 for these indices)
+  trading_hours:
+    enabled: true
+    description: "24/7 trading available"
+
+# ==================== NOTES ====================
+
+notes: |
+  STRATEGY SUMMARY:
+  
+  1. TREND FILTER (H1 timeframe):
+     - Check if MA 48 is above price (SELL bias) or below price (BUY bias)
+     - This is the primary trend determination
+  
+  2. ENTRY TRIGGERS (M5 timeframe):
+     SELL: RSI 6 >= 85 AND MA 5 on RSI 1 >= 90 AND Stochastic >= 90
+     BUY: RSI 6 <= 5 AND MA 5 on RSI 1 <= 20 AND Stochastic <= 10
+  
+  3. RISK MANAGEMENT:
+     - Risk per trade: 3% of account equity
+     - Stop Loss: 15 points (fixed)
+     - Take Profit: 45 points (fixed)
+     - Dynamic lot sizing scales at $100 equity intervals
+  
+  4. TRADE MANAGEMENT:
+     - One trade per asset at a time
+     - Multiple concurrent trades across assets allowed
+     - Exit on TP/SL or 30-minute timeout
+     - 1-hour cooldown after losing trade
+     - Daily loss limit: -10% | Daily profit limit: +20%
+  
+  5. ASSETS:
+     - Volatility 75 (minimum lot: 0.01)
+     - Boom 500 (minimum lot: 0.2)
+     - Crash 500 (minimum lot: 0.2)
